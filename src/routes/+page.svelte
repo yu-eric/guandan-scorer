@@ -551,7 +551,9 @@
 		const activeTrump = getActiveTrumpTeam();
 		const points = getEffectivePoints(combo, winnerTeam, activeTrump);
 		const comboName = getComboName(combo);
-		const challengeWasActiveAtStart = aceChallengeTeam !== null && endCardLevel === MAX_LEVEL;
+		const challengeTeamAtStart = aceChallengeTeam;
+		const challengeRemainingAtStart = aceChallengeRemaining;
+		const challengeWasActiveAtStart = challengeTeamAtStart !== null && endCardLevel === MAX_LEVEL;
 		const winnerLevelBefore = winnerTeam === 1 ? team1Level : team2Level;
 		const qualifiesThisRound = isQualifyingAceWin(combo);
 
@@ -608,17 +610,21 @@
 		}
 
 		// If the Ace challenge was already active at the start of this round, decrement.
-		if (challengeWasActiveAtStart && aceChallengeTeam !== null) {
-			const aceTeamWon = winnerTeam === aceChallengeTeam;
+		if (challengeWasActiveAtStart && challengeTeamAtStart !== null) {
+			const aceTeamWon = winnerTeam === challengeTeamAtStart;
 			const isStandingLoss = combo.positions === STANDING_LOSS_POSITIONS;
 			// Only count down when the non-ace side wins with a true loss (not a 1-4 standing).
 			if (!aceTeamWon && !isStandingLoss) {
-				aceChallengeRemaining = Math.max(aceChallengeRemaining - 1, 0);
-				if (aceChallengeRemaining === 0) {
-					if (aceChallengeTeam === 1) team1Level = MIN_LEVEL;
-					if (aceChallengeTeam === 2) team2Level = MIN_LEVEL;
-					aceChallengeTeam = null;
-					aceChallengeRemaining = 0;
+				const remainingAfterLoss = Math.max(challengeRemainingAtStart - 1, 0);
+				if (remainingAfterLoss === 0) {
+					if (challengeTeamAtStart === 1) team1Level = MIN_LEVEL;
+					if (challengeTeamAtStart === 2) team2Level = MIN_LEVEL;
+					if (aceChallengeTeam === challengeTeamAtStart) {
+						aceChallengeTeam = null;
+						aceChallengeRemaining = 0;
+					}
+				} else if (aceChallengeTeam === challengeTeamAtStart) {
+					aceChallengeRemaining = remainingAfterLoss;
 				}
 			}
 		}
